@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok Shop OS — Business Intelligence</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #050507;
+  --bg2: #0c0c10;
+  --surface: #111116;
+  --surface2: #16161c;
+  --surface3: #1c1c24;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --tt-red: #ff2d55;
+  --tt-cyan: #00d4ff;
+  --tt-violet: #bf5af2;
+  --tt-green: #30d158;
+  --tt-orange: #ff9f0a;
+  --tt-yellow: #ffd60a;
+  --text: #f5f5f7;
+  --text2: #a1a1b5;
+  --text3: #6b6b80;
+  --glow-red: 0 0 40px rgba(255,45,85,0.25);
+  --glow-cyan: 0 0 40px rgba(0,212,255,0.2);
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 2px; }
+
+/* ─── LOADER ─── */
+#loader {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 9999;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+#loader.hidden { opacity: 0; visibility: hidden; }
+.loader-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 48px; font-weight: 800;
+  letter-spacing: -2px;
+  background: linear-gradient(135deg, var(--tt-red), var(--tt-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 32px;
+}
+.loader-bar-wrap {
+  width: 200px; height: 2px;
+  background: var(--surface3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.loader-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--tt-red), var(--tt-cyan));
+  border-radius: 2px;
+  width: 0%;
+  transition: width 1.8s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.loader-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--text3);
+  margin-top: 16px; letter-spacing: 2px;
+}
+
+/* ─── SIDEBAR NAV ─── */
+#sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0;
+  width: 64px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  align-items: center;
+  padding: 20px 0;
+  z-index: 100;
+  transition: width 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+}
+#sidebar:hover { width: 220px; }
+.sidebar-logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--tt-red), var(--tt-cyan));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  font-size: 14px; font-weight: 800; color: #fff;
+  flex-shrink: 0;
+  margin-bottom: 32px;
+}
+.nav-items { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 0 10px; flex: 1; }
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  white-space: nowrap; overflow: hidden;
+  color: var(--text3);
+  font-size: 13px; font-weight: 500;
+  border: 1px solid transparent;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active {
+  background: rgba(255,45,85,0.1);
+  border-color: rgba(255,45,85,0.2);
+  color: var(--tt-red);
+}
+.nav-icon { font-size: 18px; flex-shrink: 0; width: 22px; text-align: center; }
+.nav-label { opacity: 0; transition: opacity 0.2s 0.1s; font-size: 13px; }
+#sidebar:hover .nav-label { opacity: 1; }
+
+/* ─── MAIN CONTENT ─── */
+#main {
+  margin-left: 64px;
+  min-height: 100vh;
+}
+
+/* ─── SECTIONS ─── */
+.section {
+  display: none;
+  min-height: 100vh;
+  padding: 48px 48px 80px;
+  animation: fadeIn 0.4s ease;
+}
+.section.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ─── HERO ─── */
+#hero-section {
+  display: none;
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+}
+#hero-section.active { display: flex; flex-direction: column; justify-content: center; padding: 48px; }
+
+.hero-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 80% 30%, rgba(255,45,85,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 10% 70%, rgba(0,212,255,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 30% 40% at 60% 80%, rgba(191,90,242,0.06) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.hero-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.hero-content { position: relative; z-index: 2; max-width: 900px; }
+
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(255,45,85,0.1);
+  border: 1px solid rgba(255,45,85,0.2);
+  border-radius: 100px;
+  padding: 6px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--tt-red);
+  letter-spacing: 2px; text-transform: uppercase;
+  margin-bottom: 28px;
+}
+.hero-dot {
+  width: 6px; height: 6px;
+  background: var(--tt-red);
+  border-radius: 50%;
+  animation: pulse 2s ease infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.hero-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(52px, 7vw, 96px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -4px;
+  margin-bottom: 28px;
+}
+.hero-title .line1 { display: block; color: var(--text); }
+.hero-title .line2 {
+  display: block;
+  background: linear-gradient(135deg, var(--tt-red) 0%, var(--tt-cyan) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  font-size: 18px; color: var(--text2);
+  line-height: 1.6; max-width: 580px;
+  margin-bottom: 48px; font-weight: 300;
+}
+
+.hero-kpis {
+  display: flex; gap: 48px; flex-wrap: wrap;
+  margin-bottom: 48px;
+  padding: 28px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.hero-kpi {}
+.hero-kpi .knum {
+  font-family: 'Syne', sans-serif;
+  font-size: 36px; font-weight: 800;
+  letter-spacing: -2px;
+  display: block; margin-bottom: 4px;
+}
+.hero-kpi:nth-child(1) .knum { color: var(--tt-red); }
+.hero-kpi:nth-child(2) .knum { color: var(--tt-cyan); }
+.hero-kpi:nth-child(3) .knum { color: var(--tt-violet); }
+.hero-kpi:nth-child(4) .knum { color: var(--tt-green); }
+.hero-kpi .klabel { font-size: 12px; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+
+.hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn-primary {
+  padding: 14px 28px;
+  background: linear-gradient(135deg, var(--tt-red), #ff6384);
+  border: none; border-radius: 12px;
+  color: #fff; font-size: 14px; font-weight: 600;
+  cursor: pointer; font-family: 'Inter', sans-serif;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 8px 32px rgba(255,45,85,0.3);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(255,45,85,0.4); }
+
+.btn-secondary {
+  padding: 14px 28px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  color: var(--text); font-size: 14px; font-weight: 600;
+  cursor: pointer; font-family: 'Inter', sans-serif;
+  transition: background 0.2s, border-color 0.2s;
+}
+.btn-secondary:hover { background: var(--surface3); border-color: rgba(255,255,255,0.2); }
+
+/* ─── FLOATING CARDS ON HERO ─── */
+.hero-floats {
+  position: absolute;
+  right: 48px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 16px;
+  z-index: 2;
+}
+.float-card {
+  background: rgba(17,17,22,0.9);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 18px 20px;
+  min-width: 220px;
+  animation: float 6s ease infinite;
+}
+.float-card:nth-child(2) { animation-delay: -2s; }
+.float-card:nth-child(3) { animation-delay: -4s; }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.fc-label { font-size: 10px; color: var(--text3); font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+.fc-value { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; }
+.fc-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+.fc-bar {
+  height: 3px;
+  background: var(--surface3);
+  border-radius: 2px;
+  margin-top: 12px;
+  overflow: hidden;
+}
+.fc-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 1.5s ease;
+}
+
+/* ─── SECTION TITLES ─── */
+.sec-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--tt-red);
+  letter-spacing: 3px; text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.sec-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(28px, 3.5vw, 42px);
+  font-weight: 800; letter-spacing: -1.5px;
+  line-height: 1.1; margin-bottom: 12px;
+}
+.sec-sub { font-size: 15px; color: var(--text2); line-height: 1.7; max-width: 600px; margin-bottom: 40px; }
+
+/* ─── MODEL SELECTOR ─── */
+.model-tabs {
+  display: flex; gap: 8px; margin-bottom: 32px; flex-wrap: wrap;
+}
+.model-tab {
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text2); font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s;
+  font-family: 'Inter', sans-serif;
+}
+.model-tab:hover { border-color: var(--border2); color: var(--text); }
+.model-tab.active {
+  background: rgba(255,45,85,0.1);
+  border-color: rgba(255,45,85,0.3);
+  color: var(--tt-red);
+}
+
+.model-panels {}
+.model-panel { display: none; }
+.model-panel.active { display: block; }
+
+.model-detail {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+}
+.model-desc-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 32px;
+}
+.model-desc-card h3 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.model-desc-card .model-tag {
+  display: inline-block;
+  font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  padding: 4px 12px; border-radius: 6px;
+  margin-bottom: 16px;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.tag-a { background: rgba(255,45,85,0.15); color: var(--tt-red); }
+.tag-b { background: rgba(0,212,255,0.12); color: var(--tt-cyan); }
+.tag-c { background: rgba(191,90,242,0.12); color: var(--tt-violet); }
+.model-desc-card p { color: var(--text2); font-size: 14px; line-height: 1.8; }
+
+.model-metrics {
+  display: flex; flex-direction: column; gap: 12px;
+}
+.metric-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px 20px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.metric-row .mk { font-size: 13px; color: var(--text2); }
+.metric-row .mv { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 500; }
+.mv.red { color: var(--tt-red); }
+.mv.cyan { color: var(--tt-cyan); }
+.mv.green { color: var(--tt-green); }
+.mv.orange { color: var(--tt-orange); }
+
+/* ─── NICHE EXPLORER ─── */
+.niche-filter {
+  display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap;
+}
+.niche-btn {
+  padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text2); font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s;
+  font-family: 'Inter', sans-serif;
+}
+.niche-btn:hover, .niche-btn.active {
+  border-color: var(--tt-cyan);
+  color: var(--tt-cyan);
+  background: rgba(0,212,255,0.08);
+}
+
+.niches-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;
+}
+.niche-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px;
+  cursor: pointer; transition: all 0.25s;
+  position: relative; overflow: hidden;
+}
+.niche-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  opacity: 0; transition: opacity 0.2s;
+}
+.niche-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.niche-card:hover::before { opacity: 1; }
+.niche-card.nc-beauty::before { background: linear-gradient(90deg, var(--tt-red), var(--tt-violet)); }
+.niche-card.nc-home::before { background: linear-gradient(90deg, var(--tt-cyan), var(--tt-green)); }
+.niche-card.nc-fit::before { background: linear-gradient(90deg, var(--tt-orange), var(--tt-yellow)); }
+.niche-card.nc-tech::before { background: linear-gradient(90deg, var(--tt-violet), var(--tt-cyan)); }
+.niche-card.nc-food::before { background: linear-gradient(90deg, var(--tt-green), var(--tt-yellow)); }
+.niche-card.nc-pet::before { background: linear-gradient(90deg, var(--tt-orange), var(--tt-red)); }
+
+.nc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+.nc-emoji { font-size: 28px; }
+.nc-badge {
+  font-size: 10px; font-family: 'JetBrains Mono', monospace;
+  padding: 3px 8px; border-radius: 6px;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.hot { background: rgba(255,45,85,0.15); color: var(--tt-red); }
+.solid { background: rgba(48,209,88,0.12); color: var(--tt-green); }
+.emerging { background: rgba(0,212,255,0.1); color: var(--tt-cyan); }
+.niche-card h3 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.nc-margin {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; color: var(--text3); margin-bottom: 16px;
+}
+.nc-products { display: flex; flex-direction: column; gap: 6px; }
+.nc-product {
+  font-size: 12px; color: var(--text2);
+  display: flex; align-items: center; gap: 8px;
+}
+.nc-product::before { content: '→'; color: var(--tt-red); font-size: 10px; }
+
+/* ─── REVENUE SIMULATOR ─── */
+.sim-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+}
+.sim-controls {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px; padding: 32px;
+}
+.sim-controls h3 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 24px; }
+.control-group { margin-bottom: 24px; }
+.control-group label {
+  display: flex; justify-content: space-between;
+  font-size: 13px; color: var(--text2);
+  margin-bottom: 10px;
+}
+.control-group label span {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--tt-cyan);
+}
+input[type=range] {
+  width: 100%; -webkit-appearance: none;
+  height: 4px;
+  background: var(--surface3);
+  border-radius: 2px; outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--tt-red), var(--tt-cyan));
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(255,45,85,0.4);
+}
+
+.sim-results {
+  display: flex; flex-direction: column; gap: 16px;
+}
+.result-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px;
+  text-align: center;
+}
+.result-card.highlight {
+  background: linear-gradient(135deg, rgba(255,45,85,0.08), rgba(0,212,255,0.04));
+  border-color: rgba(255,45,85,0.2);
+}
+.result-card .rc-label { font-size: 12px; color: var(--text3); font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.result-card .rc-value {
+  font-family: 'Syne', sans-serif;
+  font-size: 36px; font-weight: 800;
+  letter-spacing: -1.5px;
+}
+.result-card .rc-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+.breakdown-table { width: 100%; margin-top: 24px; }
+.bt-row {
+  display: flex; justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.bt-row:last-child { border-bottom: none; }
+.bt-label { color: var(--text2); }
+.bt-val { font-family: 'JetBrains Mono', monospace; }
+.bt-val.neg { color: #ff6b6b; }
+.bt-val.pos { color: var(--tt-green); }
+.bt-val.neu { color: var(--tt-cyan); }
+
+/* ─── CONTENT STRATEGY ─── */
+.content-week {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;
+  margin-bottom: 32px;
+}
+.day-col { }
+.day-label {
+  font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  color: var(--text3); text-align: center; margin-bottom: 8px;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.day-items { display: flex; flex-direction: column; gap: 6px; }
+.day-item {
+  border-radius: 8px; padding: 8px;
+  font-size: 10px; line-height: 1.4;
+  text-align: center; cursor: pointer;
+  transition: transform 0.15s;
+  border: 1px solid transparent;
+}
+.day-item:hover { transform: scale(1.05); }
+.di-video { background: rgba(255,45,85,0.12); border-color: rgba(255,45,85,0.2); color: var(--tt-red); }
+.di-live { background: rgba(0,212,255,0.1); border-color: rgba(0,212,255,0.2); color: var(--tt-cyan); }
+.di-collab { background: rgba(191,90,242,0.1); border-color: rgba(191,90,242,0.2); color: var(--tt-violet); }
+.di-rest { background: rgba(48,209,88,0.08); border-color: rgba(48,209,88,0.15); color: var(--tt-green); }
+
+.hooks-section { margin-top: 40px; }
+.hooks-section h3 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 20px; }
+.hook-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.hook-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px; padding: 24px;
+  transition: border-color 0.2s;
+}
+.hook-card:hover { border-color: var(--border2); }
+.hook-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--tt-red); margin-bottom: 10px; letter-spacing: 2px; }
+.hook-card h4 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.hook-card p { font-size: 13px; color: var(--text2); line-height: 1.7; margin-bottom: 14px; }
+.hook-example {
+  background: var(--surface2);
+  border-radius: 8px; padding: 12px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--tt-cyan);
+  line-height: 1.6;
+  border-left: 2px solid var(--tt-cyan);
+}
+
+/* ─── ROADMAP ─── */
+.roadmap-timeline {
+  position: relative;
+  padding-left: 40px;
+}
+.roadmap-timeline::before {
+  content: '';
+  position: absolute; left: 12px; top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--tt-red), var(--tt-cyan), var(--tt-violet), transparent);
+}
+.rm-phase { margin-bottom: 48px; }
+.rm-dot {
+  position: absolute; left: 4px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2px solid;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 8px; font-weight: 700;
+  z-index: 2;
+}
+.rm-dot-wrap {
+  position: relative;
+  margin-bottom: 16px;
+}
+.rm-phase-header {
+  padding-left: 0;
+}
+.phase-tag {
+  display: inline-block;
+  font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  padding: 4px 12px; border-radius: 6px;
+  margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;
+}
+.phase-tag.p1 { background: rgba(0,212,255,0.12); color: var(--tt-cyan); }
+.phase-tag.p2 { background: rgba(255,159,10,0.12); color: var(--tt-orange); }
+.phase-tag.p3 { background: rgba(48,209,88,0.1); color: var(--tt-green); }
+.phase-tag.p4 { background: rgba(191,90,242,0.1); color: var(--tt-violet); }
+
+.rm-phase h3 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+.rm-target { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text3); margin-bottom: 20px; }
+
+.rm-tasks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.rm-task {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px;
+  display: flex; gap: 10px; align-items: flex-start;
+  cursor: pointer; transition: all 0.2s;
+}
+.rm-task:hover { border-color: var(--border2); }
+.rm-task.done { border-color: rgba(48,209,88,0.25); background: rgba(48,209,88,0.04); }
+.rm-task.done .task-check { background: var(--tt-green); color: #000; }
+.task-check {
+  width: 20px; height: 20px; border-radius: 6px;
+  background: var(--surface3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; flex-shrink: 0;
+  transition: all 0.2s; cursor: pointer;
+  border: 1px solid var(--border2);
+}
+.task-text { font-size: 13px; color: var(--text2); line-height: 1.5; }
+.rm-task.done .task-text { color: var(--text3); text-decoration: line-through; }
+
+.progress-bar-section { margin-top: -20px; margin-bottom: 48px; }
+.progress-bar-section h4 { font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+.prog-bar { height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+.prog-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--tt-red), var(--tt-cyan)); transition: width 0.5s ease; }
+.prog-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--tt-cyan); }
+
+/* ─── FINANCES ─── */
+.fin-header-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+.fin-kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px;
+  text-align: center;
+}
+.fin-kpi .fk-label { font-size: 11px; color: var(--text3); font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.fin-kpi .fk-val { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+.fin-kpi .fk-trend { font-size: 12px; margin-top: 4px; }
+.up { color: var(--tt-green); }
+.down { color: var(--tt-red); }
+
+.fin-chart-area {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px; padding: 32px;
+  margin-bottom: 24px;
+}
+.fin-chart-area h3 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 24px; }
+.chart-wrap { position: relative; }
+canvas#revenueChart {
+  width: 100% !important;
+  max-height: 240px;
+}
+
+.fin-breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.fin-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px;
+}
+.fin-block h3 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 20px; color: var(--text2); }
+.fin-row2 {
+  display: flex; justify-content: space-between;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.fin-row2:last-child { border-bottom: none; }
+.fin-row2 .fl { color: var(--text2); }
+.fin-row2 .fv { font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+
+/* ─── TOOLS ─── */
+.tools-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;
+}
+.tool-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px; padding: 22px;
+  transition: all 0.2s; cursor: default;
+  position: relative; overflow: hidden;
+}
+.tool-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.tool-emoji { font-size: 28px; margin-bottom: 12px; display: block; }
+.tool-cat { font-size: 10px; font-family: 'JetBrains Mono', monospace; color: var(--text3); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+.tool-card h4 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+.tool-card p { font-size: 12px; color: var(--text2); line-height: 1.6; margin-bottom: 12px; }
+.tool-price {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; padding: 3px 10px;
+  border-radius: 6px;
+  background: rgba(48,209,88,0.1);
+  color: var(--tt-green);
+}
+.tool-price.paid {
+  background: rgba(255,159,10,0.1);
+  color: var(--tt-orange);
+}
+.tool-essential {
+  position: absolute; top: 16px; right: 16px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--tt-red);
+  box-shadow: 0 0 8px rgba(255,45,85,0.6);
+}
+
+/* ─── ERROR SECTION ─── */
+.errors-list { display: flex; flex-direction: column; gap: 16px; }
+.err-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 28px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+  transition: border-color 0.2s;
+}
+.err-card:hover { border-color: var(--border2); }
+.err-wrong h4 { font-size: 12px; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 1px; color: #ff6b6b; margin-bottom: 8px; }
+.err-right h4 { font-size: 12px; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 1px; color: var(--tt-green); margin-bottom: 8px; }
+.err-wrong p, .err-right p { font-size: 14px; color: var(--text2); line-height: 1.7; }
+
+/* ─── TOOLTIP ─── */
+.tooltip {
+  position: fixed;
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  border-radius: 10px; padding: 12px 16px;
+  font-size: 12px; color: var(--text);
+  pointer-events: none; z-index: 9000;
+  max-width: 260px; line-height: 1.6;
+  backdrop-filter: blur(20px);
+  opacity: 0; transition: opacity 0.15s;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.tooltip.show { opacity: 1; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 900px) {
+  #sidebar { display: none; }
+  #main { margin-left: 0; }
+  .section { padding: 24px; }
+  #hero-section { padding: 24px; }
+  .hero-floats { display: none; }
+  .model-detail, .sim-grid, .fin-breakdown, .rm-tasks, .hook-cards, .err-card { grid-template-columns: 1fr; }
+  .content-week { grid-template-columns: repeat(4, 1fr); }
+  .fin-header-grid { grid-template-columns: repeat(2, 1fr); }
+  .hero-kpis { gap: 24px; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">TTS</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loaderBar"></div></div>
+  <div class="loader-text">INITIALISATION DU BUSINESS OS...</div>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">TT</div>
+  <div class="nav-items">
+    <div class="nav-item active" onclick="navigate('hero')">
+      <span class="nav-icon">⚡</span>
+      <span class="nav-label">Vue d'ensemble</span>
+    </div>
+    <div class="nav-item" onclick="navigate('models')">
+      <span class="nav-icon">🧩</span>
+      <span class="nav-label">Les 3 Modèles</span>
+    </div>
+    <div class="nav-item" onclick="navigate('niches')">
+      <span class="nav-icon">🎯</span>
+      <span class="nav-label">Niches & Produits</span>
+    </div>
+    <div class="nav-item" onclick="navigate('simulator')">
+      <span class="nav-icon">💰</span>
+      <span class="nav-label">Simulateur</span>
+    </div>
+    <div class="nav-item" onclick="navigate('content')">
+      <span class="nav-icon">🎬</span>
+      <span class="nav-label">Stratégie Contenu</span>
+    </div>
+    <div class="nav-item" onclick="navigate('roadmap')">
+      <span class="nav-icon">🗺️</span>
+      <span class="nav-label">Roadmap 90j</span>
+    </div>
+    <div class="nav-item" onclick="navigate('finances')">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Finances</span>
+    </div>
+    <div class="nav-item" onclick="navigate('tools')">
+      <span class="nav-icon">🛠️</span>
+      <span class="nav-label">Outils</span>
+    </div>
+    <div class="nav-item" onclick="navigate('errors')">
+      <span class="nav-icon">⚠️</span>
+      <span class="nav-label">Erreurs fatales</span>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- HERO -->
+  <section id="hero-section" class="active">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-content">
+      <div class="hero-eyebrow">
+        <span class="hero-dot"></span>
+        BUSINESS OS — FRANCE 2026
+      </div>
+      <h1 class="hero-title">
+        <span class="line1">TikTok Shop</span>
+        <span class="line2">Business Plan</span>
+      </h1>
+      <p class="hero-sub">Le playbook complet pour construire un business sur TikTok Shop en France — modèles, niches, contenu, finances, roadmap. Tout en un.</p>
+      <div class="hero-kpis">
+        <div class="hero-kpi">
+          <span class="knum" data-target="2">0</span>
+          <span class="klabel">MILLIARDS € GMV 2025</span>
+        </div>
+        <div class="hero-kpi">
+          <span class="knum" data-target="35000">0</span>
+          <span class="klabel">BOUTIQUES ACTIVES</span>
+        </div>
+        <div class="hero-kpi">
+          <span class="knum">×14</span>
+          <span class="klabel">ACHATS VIDÉO EN 6 MOIS</span>
+        </div>
+        <div class="hero-kpi">
+          <span class="knum">9%</span>
+          <span class="klabel">COMMISSION TIKTOK 2026</span>
+        </div>
+      </div>
+      <div class="hero-ctas">
+        <button class="btn-primary" onclick="navigate('simulator')">💰 Simuler mes revenus</button>
+        <button class="btn-secondary" onclick="navigate('models')">Voir les 3 modèles →</button>
+      </div>
+    </div>
+    <div class="hero-floats">
+      <div class="float-card">
+        <div class="fc-label">CA mensuel potentiel</div>
+        <div class="fc-value" style="color: var(--tt-green)">18 000€</div>
+        <div class="fc-sub">Mois 3 — modèle vendeur</div>
+        <div class="fc-bar"><div class="fc-fill" style="background: var(--tt-green); width: 72%"></div></div>
+      </div>
+      <div class="float-card">
+        <div class="fc-label">Taux de conversion moyen</div>
+        <div class="fc-value" style="color: var(--tt-cyan)">3.8%</div>
+        <div class="fc-sub">Vidéos shoppables optimisées</div>
+        <div class="fc-bar"><div class="fc-fill" style="background: var(--tt-cyan); width: 38%"></div></div>
+      </div>
+      <div class="float-card">
+        <div class="fc-label">ROI affiliation</div>
+        <div class="fc-value" style="color: var(--tt-violet)">30–40%</div>
+        <div class="fc-sub">Du CA total dès le mois 2</div>
+        <div class="fc-bar"><div class="fc-fill" style="background: var(--tt-violet); width: 35%"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODELS -->
+  <section id="models-section" class="section">
+    <div class="sec-eyebrow">MODÈLES BUSINESS</div>
+    <h2 class="sec-title">Choisir son modèle</h2>
+    <p class="sec-sub">Trois façons de gagner de l'argent sur TikTok Shop. Chacun a sa logique, son capital, sa courbe d'apprentissage.</p>
+    <div class="model-tabs">
+      <div class="model-tab active" onclick="switchModel('a', this)">🏪 Vendeur / Marque</div>
+      <div class="model-tab" onclick="switchModel('b', this)">🎬 Créateur Affilié</div>
+      <div class="model-tab" onclick="switchModel('c', this)">🏢 Agence TikTok Shop</div>
+    </div>
+    <div class="model-panels">
+      <div class="model-panel active" id="model-a">
+        <div class="model-detail">
+          <div class="model-desc-card">
+            <span class="model-tag tag-a">Modèle A — Vendeur</span>
+            <h3>Créer sa marque sur TikTok Shop</h3>
+            <p style="margin-top: 14px; margin-bottom: 20px;">Tu crées une boutique TikTok Shop, tu sourcières des produits (marque propre, dropshipping EU, white label), tu ouvres le programme d'affiliation pour que des créateurs vendent à ta place. C'est le modèle le plus scalable : une vidéo virale peut générer des milliers de ventes en 24h sans intervention manuelle.</p>
+            <p><strong style="color: var(--text)">Exemple concret :</strong> Tu lances une marque de sérums skincare white label, tu les vends à 28€ (coût : 4€), tu recrutes 50 micro-créateurs beauté qui font des vidéos avant/après. En mois 3, l'affiliation représente 40% de tes 18 000€ de CA mensuel.</p>
+          </div>
+          <div class="model-metrics">
+            <div class="metric-row"><span class="mk">Capital de départ</span><span class="mv orange">1 500 – 4 000€</span></div>
+            <div class="metric-row"><span class="mk">Marge brute typique</span><span class="mv green">45 – 65%</span></div>
+            <div class="metric-row"><span class="mk">Marge nette mois 3</span><span class="mv green">18 – 25%</span></div>
+            <div class="metric-row"><span class="mk">Commission TikTok</span><span class="mv red">9% + 0.3%</span></div>
+            <div class="metric-row"><span class="mk">Scalabilité</span><span class="mv green">⭐⭐⭐⭐⭐</span></div>
+            <div class="metric-row"><span class="mk">Statut requis</span><span class="mv cyan">Auto-entrepreneur minimum</span></div>
+            <div class="metric-row"><span class="mk">Temps avant 1ère vente</span><span class="mv orange">7 – 21 jours</span></div>
+            <div class="metric-row"><span class="mk">Risque principal</span><span class="mv red">Stock invendu</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="model-panel" id="model-b">
+        <div class="model-detail">
+          <div class="model-desc-card">
+            <span class="model-tag tag-b">Modèle B — Affilié</span>
+            <h3>Monétiser via l'affiliation</h3>
+            <p style="margin-top: 14px; margin-bottom: 20px;">Tu rejoins le programme d'affiliation TikTok Shop et tu promoves les produits de marques existantes dans tes vidéos. Quand ton audience achète via ton lien, tu touches une commission. Zéro stock, zéro SAV, zéro logistique. C'est le meilleur point d'entrée pour apprendre.</p>
+            <p><strong style="color: var(--text)">Exemple concret :</strong> Micro-créatrice 15k abonnés, niche cuisine. Elle teste un gadget découpeur, la vidéo fait 2M de vues. 300+ ventes à 35€ avec 18% de commission = 1 890€ sur une seule vidéo de 30 secondes. Réplicable à l'infini.</p>
+          </div>
+          <div class="model-metrics">
+            <div class="metric-row"><span class="mk">Capital de départ</span><span class="mv green">0 – 200€</span></div>
+            <div class="metric-row"><span class="mk">Commission typique</span><span class="mv cyan">10 – 20% par vente</span></div>
+            <div class="metric-row"><span class="mk">Abonnés requis</span><span class="mv green">0 (algorithmique)</span></div>
+            <div class="metric-row"><span class="mk">Scalabilité</span><span class="mv orange">⭐⭐⭐</span></div>
+            <div class="metric-row"><span class="mk">Statut requis</span><span class="mv cyan">+18 ans, compte pro TikTok</span></div>
+            <div class="metric-row"><span class="mk">Temps avant 1ère vente</span><span class="mv green">1 – 7 jours</span></div>
+            <div class="metric-row"><span class="mk">Risque principal</span><span class="mv orange">Dépendance à l'algo</span></div>
+            <div class="metric-row"><span class="mk">Revenus mois 3 (actif)</span><span class="mv green">500 – 3 000€</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="model-panel" id="model-c">
+        <div class="model-detail">
+          <div class="model-desc-card">
+            <span class="model-tag tag-c">Modèle C — Agence</span>
+            <h3>Gérer TikTok Shop pour d'autres marques</h3>
+            <p style="margin-top: 14px; margin-bottom: 20px;">Tu proposes tes compétences TikTok Shop à des marques établies qui n'ont ni le temps ni les connaissances. Tu gères : création de contenu, programme d'affiliation, lives, GMV Ads. Facturation en fixe mensuel + % du CA généré.</p>
+            <p><strong style="color: var(--text)">Exemple concret :</strong> Tu gères 3 clients beauté à 2 500€/mois chacun + 5% du CA généré. En mois 6, les 3 clients font chacun 30k€ de CA TikTok = 7 500€ fixe + 4 500€ variable = <strong style="color: var(--tt-green)">12 000€/mois net.</strong></p>
+          </div>
+          <div class="model-metrics">
+            <div class="metric-row"><span class="mk">Capital de départ</span><span class="mv green">500 – 2 000€</span></div>
+            <div class="metric-row"><span class="mk">Tarif fixe marché</span><span class="mv cyan">1 500 – 5 000€/mois/client</span></div>
+            <div class="metric-row"><span class="mk">Variable recommandé</span><span class="mv cyan">3 – 8% du CA généré</span></div>
+            <div class="metric-row"><span class="mk">Scalabilité</span><span class="mv orange">⭐⭐⭐</span></div>
+            <div class="metric-row"><span class="mk">Statut requis</span><span class="mv cyan">SASU / SAS conseillé</span></div>
+            <div class="metric-row"><span class="mk">Prérequis</span><span class="mv orange">Avoir prouvé modèle A ou B</span></div>
+            <div class="metric-row"><span class="mk">Nb clients pour vivre</span><span class="mv green">3 – 5 clients</span></div>
+            <div class="metric-row"><span class="mk">Potentiel à 12 mois</span><span class="mv green">10 – 30k€/mois</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NICHES -->
+  <section id="niches-section" class="section">
+    <div class="sec-eyebrow">NICHES & PRODUITS</div>
+    <h2 class="sec-title">Ce qui cartonne en France</h2>
+    <p class="sec-sub">Données issues des 50M€ de ventes analysées sur TikTok Shop France (oct–nov 2025). Filtre par niveau de maturité ou potentiel.</p>
+    <div class="niche-filter">
+      <div class="niche-btn active" onclick="filterNiches('all', this)">Tout voir</div>
+      <div class="niche-btn" onclick="filterNiches('hot', this)">🔥 Dominant</div>
+      <div class="niche-btn" onclick="filterNiches('solid', this)">✅ Solide</div>
+      <div class="niche-btn" onclick="filterNiches('emerging', this)">↗ Émergent</div>
+    </div>
+    <div class="niches-grid" id="nichesGrid">
+
+      <div class="niche-card nc-beauty" data-cat="hot" onclick="showNicheDetail('beauty')">
+        <div class="nc-header">
+          <span class="nc-emoji">🧴</span>
+          <span class="nc-badge hot">🔥 Dominant</span>
+        </div>
+        <h3>Beauté & Skincare</h3>
+        <div class="nc-margin">15–45€ · Marge 55–70%</div>
+        <div class="nc-products">
+          <div class="nc-product">Sérums vitamine C / acide hyaluronique</div>
+          <div class="nc-product">Patchs acné type Mighty Patch</div>
+          <div class="nc-product">Gua sha, rollers jade / quartz</div>
+          <div class="nc-product">SPF coloré / BB cream naturelle</div>
+          <div class="nc-product">Masques en tissu premium</div>
+        </div>
+      </div>
+
+      <div class="niche-card nc-home" data-cat="solid" onclick="showNicheDetail('home')">
+        <div class="nc-header">
+          <span class="nc-emoji">🏠</span>
+          <span class="nc-badge solid">✅ Solide</span>
+        </div>
+        <h3>Home & Organisation</h3>
+        <div class="nc-margin">20–60€ · Marge 40–60%</div>
+        <div class="nc-products">
+          <div class="nc-product">Organisateurs tiroirs / placards esthétiques</div>
+          <div class="nc-product">Nettoyeurs vapeur / mini aspirateurs</div>
+          <div class="nc-product">Gadgets cuisine viraux</div>
+          <div class="nc-product">Rangements frigo aesthetic</div>
+          <div class="nc-product">Balais électriques compacts</div>
+        </div>
+      </div>
+
+      <div class="niche-card nc-fit" data-cat="solid" onclick="showNicheDetail('fitness')">
+        <div class="nc-header">
+          <span class="nc-emoji">💪</span>
+          <span class="nc-badge solid">✅ Solide</span>
+        </div>
+        <h3>Fitness & Bien-être</h3>
+        <div class="nc-margin">25–80€ · Marge 45–65%</div>
+        <div class="nc-products">
+          <div class="nc-product">Leggings gainants "TikTok leggings"</div>
+          <div class="nc-product">Collagènes et protéines en poudre</div>
+          <div class="nc-product">Gourdes Stanley-inspired</div>
+          <div class="nc-product">Rouleaux massage / boules fascia</div>
+          <div class="nc-product">Tapis d'acupression</div>
+        </div>
+      </div>
+
+      <div class="niche-card nc-tech" data-cat="emerging" onclick="showNicheDetail('tech')">
+        <div class="nc-header">
+          <span class="nc-emoji">📱</span>
+          <span class="nc-badge emerging">↗ Émergent</span>
+        </div>
+        <h3>Tech & Gadgets</h3>
+        <div class="nc-margin">20–70€ · Marge 35–55%</div>
+        <div class="nc-products">
+          <div class="nc-product">Stands téléphone magnétiques MagSafe</div>
+          <div class="nc-product">Mini projecteurs portables</div>
+          <div class="nc-product">Câbles rétractables multiport</div>
+          <div class="nc-product">Anneaux lumineux pliables</div>
+          <div class="nc-product">Coques design haut de gamme</div>
+        </div>
+      </div>
+
+      <div class="niche-card nc-food" data-cat="emerging" onclick="showNicheDetail('food')">
+        <div class="nc-header">
+          <span class="nc-emoji">🍜</span>
+          <span class="nc-badge emerging">↗ Émergent</span>
+        </div>
+        <h3>Food & Boissons</h3>
+        <div class="nc-margin">10–35€ · Marge 50–70%</div>
+        <div class="nc-products">
+          <div class="nc-product">Collagène en stick / sachets</div>
+          <div class="nc-product">Cafés fonctionnels (adaptogènes)</div>
+          <div class="nc-product">Snacks protéinés innovants</div>
+          <div class="nc-product">Épices et sauces virales</div>
+          <div class="nc-product">Accessoires matcha / ceremonial</div>
+        </div>
+      </div>
+
+      <div class="niche-card nc-pet" data-cat="solid" onclick="showNicheDetail('pet')">
+        <div class="nc-header">
+          <span class="nc-emoji">🐾</span>
+          <span class="nc-badge solid">✅ Solide</span>
+        </div>
+        <h3>Pet & Animaux</h3>
+        <div class="nc-margin">15–50€ · Marge 45–60%</div>
+        <div class="nc-products">
+          <div class="nc-product">Fontaines à eau filtrées chat/chien</div>
+          <div class="nc-product">Jouets interactifs automatiques</div>
+          <div class="nc-product">Vêtements et accessoires animaux</div>
+          <div class="nc-product">Caméras surveillance animaux</div>
+          <div class="nc-product">Compléments alimentaires pets</div>
+        </div>
+      </div>
+
+    </div>
+    <div style="margin-top: 20px; padding: 16px 20px; background: rgba(0,212,255,0.05); border: 1px solid rgba(0,212,255,0.15); border-radius: 12px; font-size: 13px; color: var(--text2); line-height: 1.7;">
+      <strong style="color: var(--tt-cyan)">Critères d'un produit gagnant TikTok :</strong> Démontrable en &lt;15 secondes · Effet "wow" visuel immédiat · Prix 15–60€ (achat impulsif) · Résout un problème universel · Marge brute &gt;40% après commission TikTok + affiliés.
+    </div>
+  </section>
+
+  <!-- SIMULATOR -->
+  <section id="simulator-section" class="section">
+    <div class="sec-eyebrow">SIMULATEUR DE REVENUS</div>
+    <h2 class="sec-title">Calcule tes revenus</h2>
+    <p class="sec-sub">Ajuste les paramètres pour voir ce que tu peux générer selon ta stratégie.</p>
+    <div class="sim-grid">
+      <div class="sim-controls">
+        <h3>⚙️ Tes paramètres</h3>
+        <div class="control-group">
+          <label>Prix de vente moyen <span id="priceVal">35€</span></label>
+          <input type="range" id="priceSlider" min="10" max="150" value="35" oninput="updateSim()">
+        </div>
+        <div class="control-group">
+          <label>Coût produit (achat) <span id="costVal">8€</span></label>
+          <input type="range" id="costSlider" min="2" max="80" value="8" oninput="updateSim()">
+        </div>
+        <div class="control-group">
+          <label>Nombre de ventes / mois <span id="salesVal">500</span></label>
+          <input type="range" id="salesSlider" min="10" max="3000" value="500" oninput="updateSim()">
+        </div>
+        <div class="control-group">
+          <label>Commission affiliés <span id="affVal">15%</span></label>
+          <input type="range" id="affSlider" min="0" max="30" value="15" oninput="updateSim()">
+        </div>
+        <div class="control-group">
+          <label>% ventes via affiliés <span id="affPctVal">35%</span></label>
+          <input type="range" id="affPctSlider" min="0" max="80" value="35" oninput="updateSim()">
+        </div>
+        <div class="control-group">
+          <label>Budget pub mensuel <span id="adVal">600€</span></label>
+          <input type="range" id="adSlider" min="0" max="5000" value="600" oninput="updateSim()">
+        </div>
+      </div>
+
+      <div class="sim-results">
+        <div class="result-card highlight">
+          <div class="rc-label">Chiffre d'affaires mensuel</div>
+          <div class="rc-value" id="resSales" style="color: var(--tt-cyan)">17 500€</div>
+          <div class="rc-sub">Basé sur <span id="resSalesCount">500</span> ventes × <span id="resPriceDisp">35€</span></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="result-card">
+            <div class="rc-label">Bénéfice net</div>
+            <div class="rc-value" id="resNet" style="color: var(--tt-green); font-size: 28px;">+4 200€</div>
+            <div class="rc-sub" id="resMarginPct">Marge nette ~24%</div>
+          </div>
+          <div class="result-card">
+            <div class="rc-label">Marge brute</div>
+            <div class="rc-value" id="resGross" style="color: var(--tt-violet); font-size: 28px;">13 500€</div>
+            <div class="rc-sub" id="resGrossPct">~77% du CA</div>
+          </div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Détail des charges</div>
+          <div class="breakdown-table">
+            <div class="bt-row"><span class="bt-label">Achats produits</span><span class="bt-val neg" id="btCost">-4 000€</span></div>
+            <div class="bt-row"><span class="bt-label">Commission TikTok (9,3%)</span><span class="bt-val neg" id="btTT">-1 628€</span></div>
+            <div class="bt-row"><span class="bt-label">Commissions affiliés</span><span class="bt-val neg" id="btAff">-919€</span></div>
+            <div class="bt-row"><span class="bt-label">Budget pub</span><span class="bt-val neg" id="btAds">-600€</span></div>
+            <div class="bt-row"><span class="bt-label">Logistique (estimé)</span><span class="bt-val neg" id="btLogis">-700€</span></div>
+            <div class="bt-row" style="font-weight: 600; padding-top: 14px;"><span class="bt-label" style="color: var(--text)">Bénéfice net</span><span class="bt-val pos" id="btNet">+4 153€</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENT STRATEGY -->
+  <section id="content-section" class="section">
+    <div class="sec-eyebrow">STRATÉGIE CONTENU</div>
+    <h2 class="sec-title">Le calendrier qui convertit</h2>
+    <p class="sec-sub">Cliquer sur les contenus pour les marquer. La récurrence bat la perfection sur TikTok.</p>
+
+    <div class="content-week" id="contentCalendar"></div>
+
+    <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; margin-bottom: 40px;">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2);">
+        <div style="width: 12px; height: 12px; border-radius: 4px; background: rgba(255,45,85,0.3);"></div> Vidéo produit
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2);">
+        <div style="width: 12px; height: 12px; border-radius: 4px; background: rgba(0,212,255,0.25);"></div> LIVE Shopping
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2);">
+        <div style="width: 12px; height: 12px; border-radius: 4px; background: rgba(191,90,242,0.25);"></div> Collab affilié
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2);">
+        <div style="width: 12px; height: 12px; border-radius: 4px; background: rgba(48,209,88,0.15);"></div> Repos / Analyse
+      </div>
+    </div>
+
+    <div class="hooks-section">
+      <h3>Les hooks qui font stopper le scroll</h3>
+      <div class="hook-cards">
+        <div class="hook-card">
+          <div class="hook-num">HOOK #01 — CHOC VISUEL</div>
+          <h4>Le résultat avant le produit</h4>
+          <p>Commence par la conclusion. Le cerveau TikTok veut voir le "pourquoi regarder" dans les 2 premières secondes.</p>
+          <div class="hook-example">"T'as vu ce que ce truc fait à ma peau en 30 secondes ?"<br>"La raison pour laquelle tout le monde rachète ça..."</div>
+        </div>
+        <div class="hook-card">
+          <div class="hook-num">HOOK #02 — TRANSFORMATION</div>
+          <h4>Le avant/après en une phrase</h4>
+          <p>Le format transformation est câblé dans l'ADN de TikTok. Avant → Après → Produit.</p>
+          <div class="hook-example">"Je nettoyais mon appart 3h. Maintenant 40 minutes."<br>"Ma peau avait l'air de 45 ans. Maintenant on me donne 28."</div>
+        </div>
+        <div class="hook-card">
+          <div class="hook-num">HOOK #03 — SECRET</div>
+          <h4>L'information cachée</h4>
+          <p>Positionne le produit comme une découverte confidentielle. Crée le sentiment d'exclusivité.</p>
+          <div class="hook-example">"Ce produit existe depuis 10 ans et personne n'en parle."<br>"Les esthéticiennes utilisent ça en secret depuis des années."</div>
+        </div>
+        <div class="hook-card">
+          <div class="hook-num">HOOK #04 — URGENCE LIVE</div>
+          <h4>La rareté en temps réel</h4>
+          <p>Particulièrement puissant en LIVE Shopping. Crée une raison physiologique d'acheter maintenant.</p>
+          <div class="hook-example">"Il m'en reste 12. C'est terminé après ça."<br>"Prix live uniquement — dans 8 minutes il repasse à 39€."</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap-section" class="section">
+    <div class="sec-eyebrow">ROADMAP</div>
+    <h2 class="sec-title">90 jours pour décoller</h2>
+    <p class="sec-sub">Clique sur les tâches pour les cocher. La progression se met à jour automatiquement.</p>
+
+    <div class="progress-bar-section" style="margin-top: 0; margin-bottom: 32px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <h4 style="font-size: 14px; color: var(--text2);">Progression globale</h4>
+        <span class="prog-label" id="progPct">0%</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill" style="width: 0%"></div></div>
+    </div>
+
+    <div class="roadmap-timeline">
+      <div class="rm-phase" id="phase1">
+        <div class="rm-dot-wrap">
+          <div class="rm-dot" style="border-color: var(--tt-cyan); color: var(--tt-cyan)">1</div>
+        </div>
+        <span class="phase-tag p1">J1 – J30 · Phase Setup</span>
+        <h3 style="margin-bottom: 4px;">Poser les fondations</h3>
+        <p class="rm-target">🎯 Objectif : 1ère vente + 5 affiliés actifs</p>
+        <div class="rm-tasks">
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Créer statut auto-entrepreneur sur URSSAF.fr</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Ouvrir compte Seller Center + vérification SIRET + IBAN</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Identifier 5–10 produits phares via Minea + TikTok Creative Center</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Commander les samples + créer fiches produits optimisées</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Créer compte TikTok @marque + compte @fondateur</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Publier 2 vidéos/jour : démo produit + POV storytelling</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Activer programme d'affiliation dès J+7 (commission 15–18%)</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Envoyer 20–30 samples à des micro-créateurs de ta niche</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Premier LIVE test à J+14 (1h minimum)</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Analyser les analytics et doubler sur ce qui convertit</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rm-phase" id="phase2" style="margin-top: 40px;">
+        <div class="rm-dot-wrap">
+          <div class="rm-dot" style="border-color: var(--tt-orange); color: var(--tt-orange)">2</div>
+        </div>
+        <span class="phase-tag p2">J31 – J60 · Phase Scale</span>
+        <h3 style="margin-bottom: 4px;">Optimiser et scaler</h3>
+        <p class="rm-target">🎯 Objectif : 5 000 – 15 000€ de CA mensuel</p>
+        <div class="rm-tasks">
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Identifier les 2–3 vidéos qui convertissent le mieux</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Lancer GMV Ads sur les vidéos performantes (20–30€/j)</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">LIVE Shopping 4× par semaine minimum (1–2h chacun)</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Recruter 20–50 créateurs affiliés supplémentaires</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Couper les produits qui ne se vendent pas, doubler les winners</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Collab ciblée avec 1–2 créateurs 50k+ de ta niche</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Tester bundles exclusifs en LIVE (augmente le panier moyen)</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Commencer à collecter des emails clients (Klaviyo)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rm-phase" id="phase3" style="margin-top: 40px;">
+        <div class="rm-dot-wrap">
+          <div class="rm-dot" style="border-color: var(--tt-green); color: var(--tt-green)">3</div>
+        </div>
+        <span class="phase-tag p3">J61 – J90 · Phase Domination</span>
+        <h3 style="margin-bottom: 4px;">Automatiser et dominer</h3>
+        <p class="rm-target">🎯 Objectif : 20 000 – 50 000€ de CA mensuel</p>
+        <div class="rm-tasks">
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Déléguer la création contenu (UGC externalisé ou freelance)</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Système d'affiliation automatisé : 50+ créateurs actifs en continu</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Programme "samples" structuré : envoi automatique + brief standardisé</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Lancer une collection exclusive TikTok Shop (drops limités)</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Construire communauté Discord / Telegram VIP clients</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Lancer boutique Shopify complémentaire pour fidélisation</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Préparer stratégie Q4 Black Friday (pic ×3–5 des ventes)</div>
+          </div>
+          <div class="rm-task" onclick="toggleTask(this)">
+            <div class="task-check">□</div>
+            <div class="task-text">Évaluer extension vers Instagram Shops ou Amazon</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINANCES -->
+  <section id="finances-section" class="section">
+    <div class="sec-eyebrow">FINANCES</div>
+    <h2 class="sec-title">Les chiffres qui comptent</h2>
+    <p class="sec-sub">Projections basées sur le modèle Vendeur (Modèle A). Données terrain issues des boutiques TikTok Shop France 2025–2026.</p>
+
+    <div class="fin-header-grid">
+      <div class="fin-kpi">
+        <div class="fk-label">CA Mois 1</div>
+        <div class="fk-val" style="color: var(--tt-cyan)">2 500€</div>
+        <div class="fk-trend up">▲ Premier palier</div>
+      </div>
+      <div class="fin-kpi">
+        <div class="fk-label">CA Mois 3</div>
+        <div class="fk-val" style="color: var(--tt-green)">18 000€</div>
+        <div class="fk-trend up">▲ +620% vs M1</div>
+      </div>
+      <div class="fin-kpi">
+        <div class="fk-label">CA Mois 6</div>
+        <div class="fk-val" style="color: var(--tt-violet)">50 000€</div>
+        <div class="fk-trend up">▲ Mode scale</div>
+      </div>
+      <div class="fin-kpi">
+        <div class="fk-label">Marge nette cible</div>
+        <div class="fk-val" style="color: var(--tt-orange)">20–25%</div>
+        <div class="fk-trend" style="color: var(--text3)">Après tous les frais</div>
+      </div>
+    </div>
+
+    <div class="fin-chart-area">
+      <h3>Courbe de croissance CA (12 mois)</h3>
+      <canvas id="revenueChart"></canvas>
+    </div>
+
+    <div class="fin-breakdown">
+      <div class="fin-block">
+        <h3>Structure de coûts — Mois 3 (18 000€ CA)</h3>
+        <div class="fin-row2"><span class="fl">Chiffre d'affaires</span><span class="fv" style="color: var(--tt-cyan)">18 000€</span></div>
+        <div class="fin-row2"><span class="fl">Coût produits vendus (~35%)</span><span class="fv" style="color: #ff6b6b">-6 300€</span></div>
+        <div class="fin-row2"><span class="fl">Commission TikTok (9,3%)</span><span class="fv" style="color: #ff6b6b">-1 674€</span></div>
+        <div class="fin-row2"><span class="fl">Commissions affiliés (15% · 35% ventes)</span><span class="fv" style="color: #ff6b6b">-945€</span></div>
+        <div class="fin-row2"><span class="fl">GMV Ads / Publicité</span><span class="fv" style="color: #ff6b6b">-1 200€</span></div>
+        <div class="fin-row2"><span class="fl">Logistique + emballages</span><span class="fv" style="color: #ff6b6b">-900€</span></div>
+        <div class="fin-row2"><span class="fl">Samples envoyés créateurs</span><span class="fv" style="color: #ff6b6b">-500€</span></div>
+        <div class="fin-row2"><span class="fl">Outils + divers</span><span class="fv" style="color: #ff6b6b">-250€</span></div>
+        <div class="fin-row2" style="font-weight: 700; font-size: 15px; padding-top: 14px;">
+          <span class="fl" style="color: var(--text)">Bénéfice net estimé</span>
+          <span class="fv" style="color: var(--tt-green)">+6 231€</span>
+        </div>
+      </div>
+      <div class="fin-block">
+        <h3>Capital de départ recommandé</h3>
+        <div class="fin-row2"><span class="fl">Stock initial (5–10 produits)</span><span class="fv" style="color: var(--tt-orange)">1 500€</span></div>
+        <div class="fin-row2"><span class="fl">Création statut juridique</span><span class="fv" style="color: var(--tt-green)">0 – 250€</span></div>
+        <div class="fin-row2"><span class="fl">Équipement vidéo (iPhone + ring light)</span><span class="fv" style="color: var(--tt-orange)">200 – 400€</span></div>
+        <div class="fin-row2"><span class="fl">Samples à envoyer aux créateurs</span><span class="fv" style="color: var(--tt-orange)">300 – 500€</span></div>
+        <div class="fin-row2"><span class="fl">Budget pub test (mois 1–2)</span><span class="fv" style="color: var(--tt-orange)">400 – 600€</span></div>
+        <div class="fin-row2"><span class="fl">Outil recherche produits (Minea)</span><span class="fv" style="color: var(--tt-orange)">50 – 150€</span></div>
+        <div class="fin-row2" style="font-weight: 700; font-size: 15px; padding-top: 14px;">
+          <span class="fl" style="color: var(--text)">Total capital départ</span>
+          <span class="fv" style="color: var(--tt-cyan)">2 500 – 4 000€</span>
+        </div>
+        <div style="margin-top: 20px; padding: 14px; background: rgba(48,209,88,0.07); border-radius: 10px; border: 1px solid rgba(48,209,88,0.15); font-size: 13px; color: var(--text2); line-height: 1.7;">
+          <strong style="color: var(--tt-green)">Sans capital ?</strong> Commence par le Modèle B (affilié) à 0€. Après 30 jours tu comprends ce qui convertit — puis tu investis intelligemment dans ta propre marque.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOOLS -->
+  <section id="tools-section" class="section">
+    <div class="sec-eyebrow">OUTILS</div>
+    <h2 class="sec-title">La stack complète</h2>
+    <p class="sec-sub">Les outils indispensables, classés par catégorie. Le point rouge indique les essentiels absolus.</p>
+    <div class="tools-grid">
+      <div class="tool-card">
+        <div class="tool-essential"></div>
+        <span class="tool-emoji">🔍</span>
+        <div class="tool-cat">Recherche produit</div>
+        <h4>Minea</h4>
+        <p>La référence pour espionner les ads TikTok gagnantes. Identifie les produits viraux avant le marché. Base de données massive.</p>
+        <span class="tool-price paid">~49€/mois</span>
+      </div>
+      <div class="tool-card">
+        <div class="tool-essential"></div>
+        <span class="tool-emoji">📊</span>
+        <div class="tool-cat">Gestion boutique</div>
+        <h4>TikTok Seller Center</h4>
+        <p>Tableau de bord officiel TikTok. Catalogue, commandes, affiliation, analytics, paiements. Interface centrale.</p>
+        <span class="tool-price">Gratuit</span>
+      </div>
+      <div class="tool-card">
+        <div class="tool-essential"></div>
+        <span class="tool-emoji">🎬</span>
+        <div class="tool-cat">Création vidéo</div>
+        <h4>CapCut</h4>
+        <p>Éditeur vidéo de TikTok. Gratuit, templates optimisés plateforme, sous-titres auto, effets tendances intégrés.</p>
+        <span class="tool-price">Gratuit / Pro 7€</span>
+      </div>
+      <div class="tool-card">
+        <span class="tool-emoji">🛒</span>
+        <div class="tool-cat">E-commerce</div>
+        <h4>Shopify</h4>
+        <p>Boutique web complémentaire. Intégration native TikTok Shop. Pour capturer les clients hors TikTok et fidéliser.</p>
+        <span class="tool-price paid">29€/mois</span>
+      </div>
+      <div class="tool-card">
+        <span class="tool-emoji">📈</span>
+        <div class="tool-cat">Tendances</div>
+        <h4>TikTok Creative Center</h4>
+        <p>Outil officiel gratuit : trending sounds, hashtags qui buzzent, produits viraux. À consulter quotidiennement.</p>
+        <span class="to        <span class="tool-price">Gratuit</span>
+      </div>
+      <div class="tool-card">
+        <div class="tool-essential"></div>
+        <span class="tool-emoji">🤝</span>
+        <div class="tool-cat">Affiliation</div>
+        <h4>Creator Marketplace</h4>
+        <p>Marketplace officielle TikTok pour contacter créateurs, voir leurs stats, envoyer des samples, piloter les collabs.</p>
+        <span class="tool-price">Gratuit</span>
+      </div>
+      <div class="tool-card">
+        <span class="tool-emoji">📧</span>
+        <div class="tool-cat">Email marketing</div>
+        <h4>Klaviyo</h4>
+        <p>CRM email pour capturer les clients TikTok Shop. Séquences auto, fidélisation hors algorithme. Essentiel pour réduire la dépendance à TikTok.</p>
+        <span class="tool-price">Gratuit &lt;250 contacts</span>
+      </div>
+      <div class="tool-card">
+        <span class="tool-emoji">📦</span>
+        <div class="tool-cat">Sourcing</div>
+        <h4>Alibaba / CJ Dropshipping</h4>
+        <p>Sourcing avec agents qui ont des entrepôts EU. Délais &lt;15j obligatoires sur TikTok Shop. Éviter les fournisseurs CN trop lents.</p>
+        <span class="tool-price">Gratuit</span>
+      </div>
+      <div class="tool-card">
+        <span class="tool-emoji">📱</span>
+        <div class="tool-cat">Automatisation</div>
+        <h4>n8n / Make</h4>
+        <p>Automatiser les tâches répétitives : envoi de briefs affiliés, suivi commandes, notifications. Pour le passage à l'échelle.</p>
+        <span class="tool-price paid">20–45€/mois</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ERRORS -->
+  <section id="errors-section" class="section">
+    <div class="sec-eyebrow">ERREURS FATALES</div>
+    <h2 class="sec-title">Ce qui tue les business</h2>
+    <p class="sec-sub">Les 6 erreurs qui détruisent 90% des tentatives. Lis chacune deux fois.</p>
+    <div class="errors-list">
+      <div class="err-card">
+        <div class="err-wrong"><h4>❌ L'erreur</h4><p>Lancer avec un catalogue de 200 produits "pour avoir le choix". Les ressources se diluent, aucun produit ne devient viral, les fiches sont bâclées.</p></div>
+        <div class="err-right"><h4>✓ La bonne approche</h4><p>Démarrer avec 5–10 produits maximum. Concentre tout l'effort contenu sur 1–2 héros. Un produit viral vaut mieux que 50 moyens. Catalogue réduit = focus = performance.</p></div>
+      </div>
+      <div class="err-card">
+        <div class="err-wrong"><h4>❌ L'erreur</h4><p>Contrôler les créateurs affiliés : imposer un script mot à mot, rejeter les vidéos "trop authentiques". Résultat : contenu qui ne performe pas.</p></div>
+        <div class="err-right"><h4>✓ La bonne approche</h4><p>Donner un brief structuré (hook + preuve + CTA) mais laisser la liberté éditoriale totale. L'authenticité brute est ce que l'algorithme TikTok récompense.</p></div>
+      </div>
+      <div class="err-card">
+        <div class="err-wrong"><h4>❌ L'erreur</h4><p>Dépenser en pub dès J+1 sans valider le produit en organique. Brûler 500€ sur une vidéo qui ne convertit pas naturellement.</p></div>
+        <div class="err-right"><h4>✓ La bonne approche</h4><p>Tester 100% en organique les 30 premiers jours. Booster uniquement les vidéos qui montrent des signes de vie (taux de complétion élevé, commentaires "c'est où ?").</p></div>
+      </div>
+      <div class="err-card">
+        <div class="err-wrong"><h4>❌ L'erreur</h4><p>Dropshipping depuis la Chine avec des délais de 3–4 semaines. TikTok Shop sanctionne les délais dépassés et les avis négatifs détruisent le score vendeur.</p></div>
+        <div class="err-right"><h4>✓ La bonne approche</h4><p>Stock en Europe obligatoire. Délai max 15 jours. Agents dropshipping avec entrepôt EU ou pré-stocker soi-même les bestsellers.</p></div>
+      </div>
+      <div class="err-card">
+        <div class="err-wrong"><h4>❌ L'erreur</h4><p>Dépendre uniquement de TikTok. Si l'algorithme change ou le compte est suspendu, tout s'effondre overnight.</p></div>
+        <div class="err-right"><h4>✓ La bonne approche</h4><p>TikTok = acquisition. Shopify + email = propriété. Construire une liste email dès le premier euro. Rediriger 20–30% des clients vers un canal que tu possèdes.</p></div>
+      </div>
+      <div class="err-card">
+        <div class="err-wrong"><h4>❌ L'erreur</h4><p>Croire que le LIVE Shopping est optionnel. "Les vidéos suffisent." Les lives représentent 16% du volume total en France, avec ×3,4 en 6 mois.</p></div>
+        <div class="err-right"><h4>✓ La bonne approche</h4><p>Lancer les LIVE dès la 2e semaine, même court (1h). La régularité prime sur la perfection. 860 sessions live par jour en France — la fenêtre est ouverte.</p></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+window.addEventListener('load', () => {
+  const bar = document.getElementById('loaderBar');
+  bar.style.width = '100%';
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+    animateCounters();
+    setTimeout(initChart, 100);
+  }, 2200);
+});
+
+function navigate(id) {
+  document.querySelectorAll('.section, #hero-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const target = document.getElementById(id + '-section');
+  if (target) { target.classList.add('active'); window.scrollTo(0, 0); }
+  const order = ['hero','models','niches','simulator','content','roadmap','finances','tools','errors'];
+  const idx = order.indexOf(id);
+  const navItems = document.querySelectorAll('.nav-item');
+  if (idx >= 0 && navItems[idx]) navItems[idx].classList.add('active');
+}
+
+function animateCounters() {
+  document.querySelectorAll('[data-target]').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    let current = 0;
+    const step = target / 90;
+    const interval = setInterval(() => {
+      current = Math.min(current + step, target);
+      el.textContent = target >= 1000 ? Math.floor(current).toLocaleString('fr-FR') : Math.floor(current);
+      if (current >= target) clearInterval(interval);
+    }, 16);
+  });
+}
+
+function switchModel(id, el) {
+  document.querySelectorAll('.model-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.model-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('model-' + id).classList.add('active');
+}
+
+function filterNiches(cat, el) {
+  document.querySelectorAll('.niche-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.niche-card').forEach(card => {
+    card.style.display = (cat === 'all' || card.dataset.cat === cat) ? 'block' : 'none';
+  });
+}
+
+function updateSim() {
+  const price = parseInt(document.getElementById('priceSlider').value);
+  const cost = parseInt(document.getElementById('costSlider').value);
+  const sales = parseInt(document.getElementById('salesSlider').value);
+  const affPct = parseInt(document.getElementById('affSlider').value) / 100;
+  const affShare = parseInt(document.getElementById('affPctSlider').value) / 100;
+  const ads = parseInt(document.getElementById('adSlider').value);
+
+  document.getElementById('priceVal').textContent = price + '€';
+  document.getElementById('costVal').textContent = cost + '€';
+  document.getElementById('salesVal').textContent = sales.toLocaleString('fr-FR');
+  document.getElementById('affVal').textContent = (affPct * 100).toFixed(0) + '%';
+  document.getElementById('affPctVal').textContent = (affShare * 100).toFixed(0) + '%';
+  document.getElementById('adVal').textContent = ads + '€';
+
+  const ca = price * sales;
+  const costTotal = cost * sales;
+  const ttComm = ca * 0.093;
+  const affCommTotal = ca * affShare * affPct;
+  const logis = Math.max(200, sales * 1.4);
+  const grossProfit = ca - costTotal;
+  const netProfit = ca - costTotal - ttComm - affCommTotal - ads - logis;
+  const marginNet = (netProfit / ca * 100).toFixed(1);
+  const marginGross = (grossProfit / ca * 100).toFixed(1);
+
+  document.getElementById('resSales').textContent = ca.toLocaleString('fr-FR') + '€';
+  document.getElementById('resSalesCount').textContent = sales.toLocaleString('fr-FR');
+  document.getElementById('resPriceDisp').textContent = price + '€';
+  document.getElementById('resNet').textContent = (netProfit > 0 ? '+' : '') + Math.round(netProfit).toLocaleString('fr-FR') + '€';
+  document.getElementById('resNet').style.color = netProfit > 0 ? 'var(--tt-green)' : '#ff6b6b';
+  document.getElementById('resMarginPct').textContent = 'Marge nette ~' + marginNet + '%';
+  document.getElementById('resGross').textContent = Math.round(grossProfit).toLocaleString('fr-FR') + '€';
+  document.getElementById('resGrossPct').textContent = '~' + marginGross + '% du CA';
+
+  document.getElementById('btCost').textContent = '-' + Math.round(costTotal).toLocaleString('fr-FR') + '€';
+  document.getElementById('btTT').textContent = '-' + Math.round(ttComm).toLocaleString('fr-FR') + '€';
+  document.getElementById('btAff').textContent = '-' + Math.round(affCommTotal).toLocaleString('fr-FR') + '€';
+  document.getElementById('btAds').textContent = '-' + ads.toLocaleString('fr-FR') + '€';
+  document.getElementById('btLogis').textContent = '-' + Math.round(logis).toLocaleString('fr-FR') + '€';
+  document.getElementById('btNet').textContent = (netProfit > 0 ? '+' : '') + Math.round(netProfit).toLocaleString('fr-FR') + '€';
+  document.getElementById('btNet').style.color = netProfit > 0 ? 'var(--tt-green)' : '#ff6b6b';
+}
+
+const days = ['LUN','MAR','MER','JEU','VEN','SAM','DIM'];
+const schedule = [
+  [{type:'video',label:'Démo produit'},{type:'video',label:'POV story'}],
+  [{type:'video',label:'Review honnête'},{type:'live',label:'LIVE 1h'}],
+  [{type:'video',label:'Coulisses BTS'},{type:'collab',label:'Affilié brief'}],
+  [{type:'video',label:'Trend hijack'},{type:'live',label:'LIVE 1h30'}],
+  [{type:'video',label:'Démo produit'},{type:'collab',label:'Collab créateur'}],
+  [{type:'live',label:'LIVE 2h'},{type:'video',label:'Haul produits'}],
+  [{type:'rest',label:'Analyse data'},{type:'rest',label:'Planification'}],
+];
+function buildCalendar() {
+  const grid = document.getElementById('contentCalendar');
+  if (!grid) return;
+  grid.innerHTML = '';
+  days.forEach((day, i) => {
+    const col = document.createElement('div');
+    col.className = 'day-col';
+    col.innerHTML = `<div class="day-label">${day}</div><div class="day-items">${schedule[i].map(item => `<div class="day-item di-${item.type}" onclick="this.style.opacity=this.style.opacity==='0.4'?'1':'0.4'">${item.label}</div>`).join('')}</div>`;
+    grid.appendChild(col);
+  });
+}
+buildCalendar();
+
+function toggleTask(el) {
+  el.classList.toggle('done');
+  el.querySelector('.task-check').textContent = el.classList.contains('done') ? '✓' : '□';
+  updateProgress();
+}
+function updateProgress() {
+  const all = document.querySelectorAll('.rm-task').length;
+  const done = document.querySelectorAll('.rm-task.done').length;
+  const pct = Math.round(done / all * 100);
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progPct').textContent = pct + '%';
+}
+
+function initChart() {
+  const canvas = document.getElementById('revenueChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const months = ['M1','M2','M3','M4','M5','M6','M7','M8','M9','M10','M11','M12'];
+  const ca = [2500,5000,18000,22000,30000,50000,55000,62000,70000,80000,95000,120000];
+  const profit = [200,800,3600,4400,6500,12000,13200,15000,17500,20000,24000,30000];
+  const maxVal = 120000;
+
+  const W = Math.max(canvas.parentElement.offsetWidth - 64, 300);
+  const H = 240;
+  canvas.width = W; canvas.height = H;
+  const pad = {top:20,right:20,bottom:40,left:60};
+  const cW = W - pad.left - pad.right;
+  const cH = H - pad.top - pad.bottom;
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
+  [0,0.25,0.5,0.75,1].forEach(f => {
+    const y = pad.top + cH * (1-f);
+    ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+cW,y); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.3)'; ctx.font='11px monospace'; ctx.textAlign='right';
+    ctx.fillText((f*maxVal/1000).toFixed(0)+'k', pad.left-8, y+4);
+  });
+  ctx.fillStyle='rgba(255,255,255,0.3)'; ctx.font='11px monospace'; ctx.textAlign='center';
+  months.forEach((m,i) => {
+    const x = pad.left+(i/(months.length-1))*cW;
+    ctx.fillText(m, x, H-12);
+  });
+
+  function drawLine(data, color, fillAlpha) {
+    const grad = ctx.createLinearGradient(0,pad.top,0,pad.top+cH);
+    grad.addColorStop(0, color.replace(')',','+fillAlpha+')').replace('rgb','rgba'));
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+
+    ctx.beginPath();
+    data.forEach((v,i) => {
+      const x=pad.left+(i/(data.length-1))*cW, y=pad.top+cH*(1-v/maxVal);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.stroke();
+
+    ctx.lineTo(pad.left+cW, pad.top+cH);
+    ctx.lineTo(pad.left, pad.top+cH);
+    ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+
+    data.forEach((v,i) => {
+      const x=pad.left+(i/(data.length-1))*cW, y=pad.top+cH*(1-v/maxVal);
+      ctx.beginPath(); ctx.arc(x,y,3.5,0,Math.PI*2);
+      ctx.fillStyle=color; ctx.fill();
+    });
+  }
+  drawLine(ca, 'rgb(0,212,255)', 0.12);
+  drawLine(profit, 'rgb(48,209,88)', 0.08);
+
+  [['CA mensuel','#00d4ff',W-180],['Bénéfice net','#30d158',W-90]].forEach(([label,color,x])=>{
+    ctx.fillStyle=color; ctx.fillRect(x-22,6,12,12);
+    ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.font='12px Inter,sans-serif'; ctx.textAlign='left';
+    ctx.fillText(label, x-6, 17);
+  });
+}
+</script>
+</body>
+</html>
